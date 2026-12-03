@@ -265,7 +265,7 @@ const CASTINGS=[
     kind:"Programma TV",title:"Registrazioni di un programma TV",badge:"6–8",badgeSub:"DIC",
     intro:"Cerchiamo partecipanti per le registrazioni di un programma TV. Il nome del programma verrà comunicato in seguito.",
     facts:[
-      ["Date","Domenica 6, lunedì 7 e martedì 8 dicembre: una giornata a scelta, più una seconda giornata più avanti a dicembre"],
+      ["Date","6, 7 e 8 dicembre (una giornata), più una seconda giornata più avanti a dicembre"],
       ["Dove","Via Cesare Correnti 5, 20123 Milano (MI)"],
       ["Come arrivare","Con mezzi propri"],
       ["Compenso","200 € totali"],
@@ -292,8 +292,7 @@ function renderList(){
       <h2>${esc(c.title)}</h2>
       <p class="intro">${esc(c.intro)}</p>
       <dl class="facts">${c.facts.map(f=>`<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl>
-      <div class="slots"><h3>Slot delle registrazioni</h3><ul>${SLOT.map(s=>`<li><b>${esc(s.giorno)}</b><span>${esc(s.ora)} · ${live?(liberi.slot[s.id]?posti(liberi.slot[s.id])+" liberi":"completo"):posti(s.posti)}</span></li>`).join("")}</ul></div>
-      <div class="ages"><small>Cerchiamo</small>${FASCE.map(f=>`<span>${esc(f.nome)} · ${live?(liberi.fasce[f.id]?posti(liberi.fasce[f.id]):"completo"):posti(f.posti)}</span>`).join("")}</div>
+      <div class="ages"><small>Cerchiamo persone di</small>${FASCE.map(f=>`<span>${esc(f.nome)}</span>`).join("")}</div>
       <div class="act">
         <button class="btn" type="button" data-open="${i}">Candidati ${arrow}</button>
         <p>Se il tuo profilo viene selezionato ti mandiamo il link per scegliere lo slot.</p>
@@ -317,7 +316,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&m.classList.contain
 
 function loadAvail(){
   if(!ready)return Promise.resolve(null);
-  return fetch(API+(code?"?c="+encodeURIComponent(code):"")).then(r=>r.json()).then(j=>{
+  return fetch(API,{method:"POST",body:JSON.stringify({azione:"info",codice:code})}).then(r=>r.json()).then(j=>{
     if(j&&j.liberi){liberi=j.liberi;live=true;renderList();update();if(who)renderSlots()}
     return j;
   }).catch(()=>null);
