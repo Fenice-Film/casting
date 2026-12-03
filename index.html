@@ -143,6 +143,9 @@ legend,.lab{font-weight:600;padding:0;margin-bottom:6px}
 .req{color:var(--gold)}
 .hint{color:var(--soft);font-size:14px;margin:-6px 0 0}
 input[type=text],input[type=tel],input[type=email],input[type=date]{width:100%;font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;min-height:50px}
+.dob{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+select{width:100%;font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 12px;min-height:50px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#A8853A 50%),linear-gradient(135deg,#A8853A 50%,transparent 50%);background-position:calc(100% - 18px) 22px,calc(100% - 13px) 22px;background-size:5px 5px;background-repeat:no-repeat}
+select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,133,58,.18)}
 input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,133,58,.18)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pill{display:inline-flex;gap:8px;align-items:center;background:var(--tint);color:var(--gold3);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;justify-self:start}
@@ -177,8 +180,12 @@ input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,
 
       <form id="f" novalidate>
         <fieldset>
-          <label class="lab" for="nascita">Data di nascita <span class="req">*</span></label>
-          <input type="date" id="nascita" required>
+          <legend>Data di nascita <span class="req">*</span></legend>
+          <div class="dob">
+            <select id="dd" aria-label="Giorno"><option value="">Giorno</option></select>
+            <select id="dm" aria-label="Mese"><option value="">Mese</option></select>
+            <select id="dy" aria-label="Anno"><option value="">Anno</option></select>
+          </div>
           <span class="pill" id="band" hidden></span>
         </fieldset>
         <div class="msg red" id="minor" hidden>Ci dispiace, per queste registrazioni cerchiamo solo persone maggiorenni.</div>
@@ -331,7 +338,7 @@ function age(iso){
 }
 function band(a){return FASCE.find(x=>a>=x.min&&a<=x.max)||null}
 function update(){
-  const a=age($("nascita").value||"");
+  const a=age(nascita());
   const b=a===null?null:band(a);
   const full=b&&liberi.fasce[b.id]<=0;
   $("minor").hidden=!(a!==null&&a<18);
@@ -345,7 +352,17 @@ function update(){
   $("data").hidden=mz!=="si";
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;current=+b.dataset.open;$("mt").textContent="Candidatura";$("ms").textContent=CASTINGS[current].title;show("f");update();openModal();loadAvail()});
-const t=new Date();$("nascita").max=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+$("dd").insertAdjacentHTML("beforeend",Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join(""));
+$("dm").insertAdjacentHTML("beforeend",MESI.map((m,i)=>`<option value="${i+1}">${m}</option>`).join(""));
+const Y=new Date().getFullYear();
+$("dy").insertAdjacentHTML("beforeend",Array.from({length:Y-1925+1},(_,i)=>`<option value="${Y-i}">${Y-i}</option>`).join(""));
+function nascita(){
+  const d=+$("dd").value,mo=+$("dm").value,y=+$("dy").value;
+  if(!d||!mo||!y)return "";
+  const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1)return "";
+  return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
 f.addEventListener("input",update);f.addEventListener("change",update);
 
 $("foto").addEventListener("change",e=>{
@@ -366,7 +383,7 @@ f.addEventListener("submit",e=>{
   if(!photo)return err("err","Aggiungi una tua foto recente.");
   if(!$("privacy").checked)return err("err","Serve il consenso al trattamento dei dati.");
   if(!ready)return err("err","Il modulo non è ancora collegato al foglio delle candidature.");
-  const d={azione:"candidatura",casting:CASTINGS[current].title,nascita:v("nascita"),mezzi:"si",nome:v("nome"),cognome:v("cognome"),citta:v("citta"),telefono:v("telefono"),email:v("email"),foto:photo};
+  const d={azione:"candidatura",casting:CASTINGS[current].title,nascita:nascita(),mezzi:"si",nome:v("nome"),cognome:v("cognome"),citta:v("citta"),telefono:v("telefono"),email:v("email"),foto:photo};
   const btn=$("send");btn.disabled=true;btn.textContent="Invio in corso…";
   fetch(API,{method:"POST",body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{
     if(j.ok){$("donet").textContent="Candidatura inviata";$("donetxt").textContent=`Grazie ${d.nome}! Valutiamo il tuo profilo: se vieni selezionato ti scriviamo a ${d.email} con il link per scegliere il tuo slot.`;show("done");f.reset();photo="";$("prev").removeAttribute("src");update()}
